@@ -1,0 +1,36 @@
+name: FTMO hours
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ftmo-hours.yml'
+      - 'calendar_update.py'
+permissions:
+  contents: write
+concurrency:
+  group: ftmo-calendar-main
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Validate the FTMO notice and generate CSV
+        run: python3 -I calendar_update.py
+      - name: Publish changed calendar only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s FTMO_Holidays.csv
+          git add -- FTMO_Holidays.csv
+          if git diff --cached --quiet; then
+            echo "No calendar change."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public US100.cash hours' -- FTMO_Holidays.csv
+          git push origin HEAD:main
