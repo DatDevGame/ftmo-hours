@@ -63,7 +63,7 @@ class Notice(HTMLParser):
         lines=[normalize(s) for s in "".join(self.parts).splitlines() if normalize(s)]
         require(self.table is None and not self.hide,"Truncated notice")
         headings=[m for s in lines if (m:=re.fullmatch(r"Trading Update\s*[|–-]?\s*"+DATE,s,re.I))]
-        require(headings and len({day(m) for m in headings})==1,"Missing or ambiguous dated CFD update")
+        require(headings and day(headings[0])==max(day(m) for m in headings),"Missing or ambiguous dated CFD update")
         pub=day(headings[0])
         require(date(2022,1,1)<=pub<=today,"Invalid or future notice")
         require(any(re.search(r"MetaTrader.*GMT\s*\+\s*[23]\b",s,re.I) for s in lines),"No MT5 timezone")
